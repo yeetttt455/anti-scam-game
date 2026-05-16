@@ -127,6 +127,27 @@ canvas.fireworks { position: fixed; inset: 0; pointer-events: none; z-index: 60;
 .team-buttons { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5rem; width: 100%; }
 .team-btn-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
 .team-btn-wrap .emoji-big { font-size: 4rem; filter: drop-shadow(0 0 15px rgba(255,215,0,0.5)); }
+.team-setup {
+  display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 1rem;
+  width: 100%; margin-bottom: 2rem;
+}
+.team-config {
+  display: grid; grid-template-columns: auto 1fr; gap: 0.7rem; align-items: center;
+  padding: 1rem; border: 2px solid rgba(255,255,255,0.18); border-radius: 1rem;
+  background: rgba(10,0,20,0.45);
+}
+.team-config .config-emoji { font-size: 2.5rem; grid-row: span 2; filter: drop-shadow(0 0 12px rgba(255,215,0,0.35)); }
+.team-config label { font-size: 0.85rem; color: rgba(255,255,255,0.78); font-weight: 700; }
+.team-config input,
+.team-config select {
+  width: 100%; margin-top: 0.25rem; padding: 0.55rem 0.7rem; border-radius: 0.7rem;
+  border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08);
+  color: #fff; font: inherit; font-weight: 700; outline: none;
+}
+.team-config select option { color: #111; }
+.team-config input:focus,
+.team-config select:focus { border-color: #ffd700; box-shadow: 0 0 0 3px rgba(255,215,0,0.15); }
+@media (max-width: 700px) { .team-setup { grid-template-columns: 1fr; } }
 .draw-btn-center {
   background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,45,149,0.2));
   border: 4px solid #ffd700; border-radius: 2rem; padding: 2rem 2.5rem;
@@ -349,13 +370,15 @@ var QUESTIONS = [
 function startFireworks(canvas) {
   var ctx=canvas.getContext('2d'); canvas.width=window.innerWidth; canvas.height=window.innerHeight;
   var particles=[];
-  var colors=['#ff2d95','#ffd700','#00f7ff','#39ff14','#ff6600','#ff00ff','#00ffaa','#ffff00','#ff4444','#44aaff','#ff69b4','#7cfc00','#ff1493','#00ced1','#ffa500'];
-  function P(x,y,c){this.x=x;this.y=y;this.color=c;this.vx=(Math.random()-0.5)*26;this.vy=(Math.random()-0.5)*26;this.alpha=1;this.f=0.96;this.r=Math.random()*5+2;}
-  P.prototype.draw=function(){ctx.globalAlpha=this.alpha;ctx.shadowBlur=6;ctx.shadowColor=this.color;ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=this.color;ctx.fill();ctx.shadowBlur=0;};
-  P.prototype.update=function(){this.vx*=this.f;this.vy*=this.f;this.vy+=0.08;this.x+=this.vx;this.y+=this.vy;this.alpha-=0.007;};
-  function boom(x,y){var c=colors[Math.floor(Math.random()*colors.length)];for(var i=0;i<120;i++)particles.push(new P(x,y,c));}
+  var colors=['#ffd700','#40f8ff','#ff5aad','#ffffff'];
+  var bursts=0, maxBursts=4;
+  function P(x,y,c){this.x=x;this.y=y;this.color=c;this.vx=(Math.random()-0.5)*11;this.vy=(Math.random()-0.65)*11;this.alpha=0.85;this.f=0.95;this.r=Math.random()*2.5+1.2;}
+  P.prototype.draw=function(){ctx.globalAlpha=this.alpha;ctx.shadowBlur=4;ctx.shadowColor=this.color;ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=this.color;ctx.fill();ctx.shadowBlur=0;};
+  P.prototype.update=function(){this.vx*=this.f;this.vy*=this.f;this.vy+=0.06;this.x+=this.vx;this.y+=this.vy;this.alpha-=0.018;};
+  function boom(x,y){var c=colors[Math.floor(Math.random()*colors.length)];for(var i=0;i<34;i++)particles.push(new P(x,y,c));bursts++;}
   var running=true;
-  (function loop(){if(!running)return;requestAnimationFrame(loop);ctx.fillStyle='rgba(10,0,20,0.12)';ctx.fillRect(0,0,canvas.width,canvas.height);for(var i=particles.length-1;i>=0;i--){var p=particles[i];if(p.alpha>0){p.update();p.draw();}else particles.splice(i,1);}if(Math.random()<0.08)boom(Math.random()*canvas.width,Math.random()*canvas.height*0.7);})();
+  boom(canvas.width*0.35,canvas.height*0.28);boom(canvas.width*0.65,canvas.height*0.3);
+  (function loop(){if(!running)return;requestAnimationFrame(loop);ctx.clearRect(0,0,canvas.width,canvas.height);for(var i=particles.length-1;i>=0;i--){var p=particles[i];if(p.alpha>0){p.update();p.draw();}else particles.splice(i,1);}if(bursts<maxBursts&&Math.random()<0.025)boom(Math.random()*canvas.width,canvas.height*(0.18+Math.random()*0.35));})();
   return function(){running=false;};
 }
 
@@ -383,7 +406,7 @@ function playTone(freq,type,dur,vol,delay){
     o.start(ctx.currentTime+(delay||0));o.stop(ctx.currentTime+(delay||0)+dur);
   }catch(e){}
 }
-function sfx(name){
+function sfx(name,level){
   try{
     if(name==='correct'){
       playTone(523,'sine',0.12,0.18,0);playTone(659,'sine',0.12,0.18,0.1);playTone(784,'sine',0.25,0.2,0.2);
@@ -392,7 +415,14 @@ function sfx(name){
     }else if(name==='click'){
       playTone(800,'sine',0.06,0.1,0);
     }else if(name==='tick'){
-      playTone(600+Math.random()*400,'sine',0.04,0.06,0);
+      var n=level||0, base=220+n*28;
+      playTone(base,'sawtooth',0.07,0.08,0);
+      playTone(base*1.5,'triangle',0.04,0.04,0.015);
+      if(n>8)playTone(90+n*4,'square',0.08,0.035,0);
+    }else if(name==='drawStart'){
+      playTone(146,'sawtooth',0.35,0.08,0);playTone(196,'sawtooth',0.35,0.06,0.08);
+    }else if(name==='reveal'){
+      playTone(330,'triangle',0.12,0.12,0);playTone(494,'triangle',0.14,0.14,0.1);playTone(740,'sine',0.35,0.18,0.22);
     }else if(name==='tada'){
       playTone(523,'sine',0.15,0.15,0);playTone(659,'sine',0.15,0.15,0.12);playTone(784,'sine',0.15,0.15,0.24);playTone(1047,'sine',0.4,0.2,0.36);
     }else if(name==='gameover'){
@@ -401,22 +431,40 @@ function sfx(name){
   }catch(e){}
 }
 
-var state={gameState:'START',duckScore:0,fishScore:0,currentTeam:'duck',answeredQuestions:[],activeQuestion:null,feedback:null,isDrawing:false,displayTeam:'duck',finalResult:null};
+var EMOJI_OPTIONS=['🦆','🐟','🦁','🐯','🐶','🐱','🐰','🐼','🦊','🐻','🐸','🐵','🐧','🦉','🦄','🐲','⭐','🔥','⚡','🌈'];
+var state={gameState:'START',duckScore:0,fishScore:0,currentTeam:'duck',answeredQuestions:[],activeQuestion:null,feedback:null,isDrawing:false,displayTeam:'duck',finalResult:null,teams:{duck:{name:'鴨鴨隊',emoji:'🦆'},fish:{name:'魚魚隊',emoji:'🐟'}}};
 var stopFW=null;
 function setState(u){Object.assign(state,u);render();}
+function teamName(team){return (state.teams[team].name||'').trim()||TEAM_DEFAULTS[team].name;}
+function teamEmoji(team){return state.teams[team].emoji||TEAM_DEFAULTS[team].emoji;}
+var TEAM_DEFAULTS={duck:{name:'鴨鴨隊',emoji:'🦆'},fish:{name:'魚魚隊',emoji:'🐟'}};
+function escAttr(t){return esc(String(t)).replace(/"/g,'&quot;');}
+function emojiOptions(selected){
+  return EMOJI_OPTIONS.map(function(e){return '<option value="'+escAttr(e)+'"'+(e===selected?' selected':'')+'>'+e+'</option>';}).join('');
+}
+function updateTeamName(team,value){
+  state.teams[team].name=(value||'').trim()||TEAM_DEFAULTS[team].name;
+  var btn=document.getElementById(team+'StartLabel'); if(btn)btn.textContent=teamName(team)+'先攻';
+}
+function updateTeamEmoji(team,value){
+  state.teams[team].emoji=value||TEAM_DEFAULTS[team].emoji;
+  var el=document.getElementById(team+'EmojiPreview'); if(el)el.textContent=teamEmoji(team);
+  var startEl=document.getElementById(team+'StartEmoji'); if(startEl)startEl.textContent=teamEmoji(team);
+}
 
 function handleDrawLots(){
   setState({isDrawing:true,finalResult:null}); var count=0;
-  var speeds=[200,200,200,250,250,300,300,350,400,450,500,600,700,800];
+  sfx('drawStart');
+  var speeds=[90,90,95,100,105,115,130,150,175,210,250,300,370,460,560,700];
   var step=0;
   function tick(){
     state.displayTeam=state.displayTeam==='duck'?'fish':'duck';
-    sfx('tick');
+    sfx('tick',step);
     render();step++;
     if(step>=speeds.length){
       var w=Math.random()>0.5?'duck':'fish';
       setState({displayTeam:w,finalResult:w});
-      sfx('tada');
+      sfx('reveal');
       setTimeout(function(){startGame(w);},2000);
     } else {
       setTimeout(tick, speeds[step]);
@@ -452,6 +500,12 @@ document.addEventListener('keydown',function(e){if(state.feedback&&e.key==='Ente
 
 function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function linkify(t){return t.replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');}
+function teamSetupHtml(){
+  return '<div class="team-setup">'
+    +'<div class="team-config"><div class="config-emoji" id="duckEmojiPreview">'+teamEmoji('duck')+'</div><label>左隊隊名<input value="'+escAttr(teamName('duck'))+'" maxlength="10" oninput="updateTeamName(\'duck\',this.value)"></label><label>左隊圖示<select onchange="updateTeamEmoji(\'duck\',this.value)">'+emojiOptions(teamEmoji('duck'))+'</select></label></div>'
+    +'<div class="team-config"><div class="config-emoji" id="fishEmojiPreview">'+teamEmoji('fish')+'</div><label>右隊隊名<input value="'+escAttr(teamName('fish'))+'" maxlength="10" oninput="updateTeamName(\'fish\',this.value)"></label><label>右隊圖示<select onchange="updateTeamEmoji(\'fish\',this.value)">'+emojiOptions(teamEmoji('fish'))+'</select></label></div>'
+    +'</div>';
+}
 
 function render(){
   var root=document.getElementById('root'); var s=state;
@@ -460,19 +514,19 @@ function render(){
   if(s.gameState==='START'){
     var inner='';
     if(!s.isDrawing&&!s.finalResult){
-      inner='<div class="start-wrap pop-anim">'+marquee+'<div style="margin-top:2rem"><h1 class="main-title">防詐騙大挑戰</h1><p class="main-subtitle">★ 超 級 猜 猜 猜 ★ 是非題特別節目 ★</p></div><div class="stage-frame"><p style="font-size:1.3rem;color:#ffd700;margin-bottom:2rem;text-shadow:0 0 5px rgba(255,215,0,0.3)">🎤 歡迎來賓入場！請問哪一隊要先挑戰？</p><div class="team-buttons"><div class="team-btn-wrap"><div class="emoji-big">🦆</div><button class="btn-neon btn-pink" style="padding:1rem 2rem;font-size:1.3rem;border-radius:1.2rem" onclick="startGame(\'duck\')">鴨鴨隊先攻</button></div><div class="draw-btn-center" onclick="handleDrawLots()"><span style="font-size:3rem">🎰</span><span>抽 籤 決 定</span></div><div class="team-btn-wrap"><div class="emoji-big">🐟</div><button class="btn-neon btn-cyan" style="padding:1rem 2rem;font-size:1.3rem;border-radius:1.2rem" onclick="startGame(\'fish\')">魚魚隊先攻</button></div></div></div></div>';
+      inner='<div class="start-wrap pop-anim">'+marquee+'<div style="margin-top:2rem"><h1 class="main-title">防詐騙大挑戰</h1><p class="main-subtitle">★ 超 級 猜 猜 猜 ★ 是非題特別節目 ★</p></div><div class="stage-frame"><p style="font-size:1.3rem;color:#ffd700;margin-bottom:2rem;text-shadow:0 0 5px rgba(255,215,0,0.3)">🎤 歡迎來賓入場！請先設定隊伍，再選擇哪一隊先挑戰。</p>'+teamSetupHtml()+'<div class="team-buttons"><div class="team-btn-wrap"><div class="emoji-big" id="duckStartEmoji">'+teamEmoji('duck')+'</div><button class="btn-neon btn-pink" style="padding:1rem 2rem;font-size:1.3rem;border-radius:1.2rem" onclick="startGame(\'duck\')"><span id="duckStartLabel">'+esc(teamName('duck'))+'先攻</span></button></div><div class="draw-btn-center" onclick="handleDrawLots()"><span style="font-size:3rem">🎰</span><span>抽 籤 決 定</span></div><div class="team-btn-wrap"><div class="emoji-big" id="fishStartEmoji">'+teamEmoji('fish')+'</div><button class="btn-neon btn-cyan" style="padding:1rem 2rem;font-size:1.3rem;border-radius:1.2rem" onclick="startGame(\'fish\')"><span id="fishStartLabel">'+esc(teamName('fish'))+'先攻</span></button></div></div></div></div>';
     } else {
-      var em=s.displayTeam==='duck'?'🦆':'🐟', lb=s.displayTeam==='duck'?'鴨鴨隊':'魚魚隊';
+      var em=teamEmoji(s.displayTeam), lb=teamName(s.displayTeam);
       var nc=s.displayTeam==='duck'?'neon-pink':'neon-cyan';
       var fc=s.finalResult?'final':'';
       var st=s.finalResult?'✨ 結果揭曉！即將開始...':'🎰 抽籤中...';
-      inner='<div class="start-wrap pop-anim">'+marquee+'<div style="margin-top:2rem"><h1 class="main-title">防詐騙大挑戰</h1></div><div class="draw-container"><div class="draw-card '+fc+'"><div style="font-size:8rem;margin-bottom:0.5rem;filter:drop-shadow(0 0 30px rgba(255,215,0,0.5))">'+em+'</div><div style="font-size:2.5rem;font-weight:900" class="'+nc+'">'+lb+'</div></div><div style="font-size:1.5rem;font-weight:700;color:#ffd700;text-shadow:0 0 10px rgba(255,215,0,0.5)">'+st+'</div></div></div>';
+      inner='<div class="start-wrap pop-anim">'+marquee+'<div style="margin-top:2rem"><h1 class="main-title">防詐騙大挑戰</h1></div><div class="draw-container"><div class="draw-card '+fc+'"><div style="font-size:8rem;margin-bottom:0.5rem;filter:drop-shadow(0 0 30px rgba(255,215,0,0.5))">'+em+'</div><div style="font-size:2.5rem;font-weight:900" class="'+nc+'">'+esc(lb)+'</div></div><div style="font-size:1.5rem;font-weight:700;color:#ffd700;text-shadow:0 0 10px rgba(255,215,0,0.5)">'+st+'</div></div></div>';
     }
     root.innerHTML='<div class="container">'+inner+'</div>'; return;
   }
 
   if(s.gameState==='PLAYING'){
-    var tc=s.currentTeam, tl=tc==='duck'?'🦆 鴨鴨隊':'🐟 魚魚隊';
+    var tc=s.currentTeam, tl=teamEmoji(tc)+' '+teamName(tc);
     var cards='';
     for(var i=0;i<QUESTIONS.length;i++){var q=QUESTIONS[i];var done=s.answeredQuestions.indexOf(q.id)!==-1;cards+='<button class="q-card"'+(done?' disabled':' onclick="handleCardClick('+i+')"')+'>'+q.id+'</button>';}
     var modal='';
@@ -487,14 +541,14 @@ function render(){
       var vidHtml=''; if(VID_MAP[s.activeQuestion.id]) vidHtml='<div class="video-section" id="vid-placeholder-'+s.activeQuestion.id+'"><button class="play-btn" onclick="loadVideo('+s.activeQuestion.id+')"><span style="font-size:1.4rem">▶</span> 播放防詐宣導影片</button></div>';
       modal='<div class="overlay" style="z-index:70;overflow-y:auto;padding:2rem 1rem">'+effectHtml+'<div class="modal feedback"><div class="fb-emoji">'+fbe+'</div><div class="fb-title '+fbc+'">'+fbt+'</div><div class="explanation-box"><div class="label">💡 專家防詐小叮嚀：</div><div class="text">'+linkify(esc(s.activeQuestion.explanation))+'</div>'+imgHtml+vidHtml+'</div><button class="next-btn" onclick="nextTurn()">繼續挑戰 (Enter) ➔</button><div class="hint-text">按下鍵盤 Enter 也可以繼續</div></div></div>';
     }
-    root.innerHTML='<div class="container">'+marquee+'<div style="width:100%;max-width:900px;margin-top:1rem"><div style="display:flex;justify-content:flex-end;margin-bottom:0.8rem"><button class="end-btn" onclick="setState({gameState:\'GAMEOVER\'})">📺 提前收播</button></div><div class="scoreboard"><div class="score-team"><span style="font-size:2.5rem;filter:drop-shadow(0 0 10px rgba(255,45,149,0.5))">🦆</span><span class="score-num duck">'+s.duckScore+'</span></div><div class="turn-badge '+tc+'">🎤 '+tl+'</div><div class="score-team"><span class="score-num fish">'+s.fishScore+'</span><span style="font-size:2.5rem;filter:drop-shadow(0 0 10px rgba(0,247,255,0.5))">🐟</span></div></div><div class="q-grid">'+cards+'</div></div>'+modal+'</div>';
+    root.innerHTML='<div class="container">'+marquee+'<div style="width:100%;max-width:900px;margin-top:1rem"><div style="display:flex;justify-content:flex-end;margin-bottom:0.8rem"><button class="end-btn" onclick="setState({gameState:\'GAMEOVER\'})">📺 提前收播</button></div><div class="scoreboard"><div class="score-team"><span style="font-size:2.5rem;filter:drop-shadow(0 0 10px rgba(255,45,149,0.5))">'+teamEmoji('duck')+'</span><span class="score-num duck">'+s.duckScore+'</span><span style="font-size:0.95rem;font-weight:900;color:#ff5aad">'+esc(teamName('duck'))+'</span></div><div class="turn-badge '+tc+'">🎤 '+esc(tl)+'</div><div class="score-team"><span style="font-size:0.95rem;font-weight:900;color:#40f8ff">'+esc(teamName('fish'))+'</span><span class="score-num fish">'+s.fishScore+'</span><span style="font-size:2.5rem;filter:drop-shadow(0 0 10px rgba(0,247,255,0.5))">'+teamEmoji('fish')+'</span></div></div><div class="q-grid">'+cards+'</div></div>'+modal+'</div>';
     if(s.feedback&&s.feedback.isCorrect){var c=document.getElementById('fwc');if(c&&!stopFW)stopFW=startFireworks(c);}
     return;
   }
 
   if(s.gameState==='GAMEOVER'){
-    var w=s.duckScore>s.fishScore?'🏆 鴨鴨隊奪下總冠軍！':s.fishScore>s.duckScore?'🏆 魚魚隊奪下總冠軍！':'🤝 平手！兩隊都是防詐達人！';
-    root.innerHTML='<div class="container">'+marquee+'<div class="go-wrap pop-anim"><h1 class="go-title neon-gold">🎬 節目圓滿落幕！</h1><div class="go-card"><div class="go-scores"><div class="go-team"><div style="font-size:5rem;filter:drop-shadow(0 0 20px rgba(255,45,149,0.5))">🦆</div><div style="font-size:3rem;font-weight:900" class="neon-pink">'+s.duckScore+'</div><div style="font-size:1.2rem;font-weight:700;color:#ff2d95">鴨鴨隊</div></div><div class="go-vs">VS</div><div class="go-team"><div style="font-size:5rem;filter:drop-shadow(0 0 20px rgba(0,247,255,0.5))">🐟</div><div style="font-size:3rem;font-weight:900" class="neon-cyan">'+s.fishScore+'</div><div style="font-size:1.2rem;font-weight:700;color:#00f7ff">魚魚隊</div></div></div><div class="go-winner neon-gold">'+w+'</div></div><button class="restart-btn" onclick="resetGame()">🔄 再來一集</button></div></div>';
+    var w=s.duckScore>s.fishScore?'🏆 '+esc(teamName('duck'))+'奪下總冠軍！':s.fishScore>s.duckScore?'🏆 '+esc(teamName('fish'))+'奪下總冠軍！':'🤝 平手！兩隊都是防詐達人！';
+    root.innerHTML='<div class="container">'+marquee+'<div class="go-wrap pop-anim"><h1 class="go-title neon-gold">🎬 節目圓滿落幕！</h1><div class="go-card"><div class="go-scores"><div class="go-team"><div style="font-size:5rem;filter:drop-shadow(0 0 20px rgba(255,45,149,0.5))">'+teamEmoji('duck')+'</div><div style="font-size:3rem;font-weight:900" class="neon-pink">'+s.duckScore+'</div><div style="font-size:1.2rem;font-weight:700;color:#ff2d95">'+esc(teamName('duck'))+'</div></div><div class="go-vs">VS</div><div class="go-team"><div style="font-size:5rem;filter:drop-shadow(0 0 20px rgba(0,247,255,0.5))">'+teamEmoji('fish')+'</div><div style="font-size:3rem;font-weight:900" class="neon-cyan">'+s.fishScore+'</div><div style="font-size:1.2rem;font-weight:700;color:#00f7ff">'+esc(teamName('fish'))+'</div></div></div><div class="go-winner neon-gold">'+w+'</div></div><button class="restart-btn" onclick="resetGame()">🔄 再來一集</button></div></div>';
   }
 }
 render();
